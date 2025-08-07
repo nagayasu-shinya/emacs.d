@@ -1,0 +1,21 @@
+* Emacs 初期設定ファイル
+
+個人用 Emacs 初期設定ファイル。
+
+Yocto Linux のドライバ開発やJenkinsなどの設定に使っている。WSL/Ubuntuで主に使用。
+init.el を10年くらい放置していたのでこつこつモダンな感じにメンテ中。
+
+** 参考情報
+
+*** Web
+
+- https://www.emacswiki.org/
+- https://emacs.rubikitch.com/
+- https://hangstuck.com/tag/emacs/
+- https://apribase.net/2024/07/27/modern-emacs-2024/
+- https://raw.githubusercontent.com/github/gitignore/main/Global/Emacs.gitignore
+- https://github.com/purcell/emacs.d/blob/master/init.el
+
+*** 書籍
+
+- 改訂新板 Emacs 実践入門
