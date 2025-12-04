@@ -213,6 +213,10 @@
          ("\\.diff\\'" . diff-mode))
   :hook (diff-mode . highlight-changes-mode))
 
+;; Docker.
+(use-package dockerfile-mode
+  :mode ("\\Dockerfile\\'" . dockerfile-mode))
+
 ;; =============================================================================
 ;; 各種便利機能.
 ;; =============================================================================
