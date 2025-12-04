@@ -156,7 +156,74 @@
 
 ;; 構文チェック
 (use-package flycheck
-  :hook (prog-mode . global-flycheck-mode))
+  :hook ((after-init . global-flycheck-mode)
+         (find-file . my-flycheck-oelint-adv-setup)
+         (python-mode . my-flycheck-python-setup)
+         (sh-mode . my-flycheck-shell-setup)
+         (dockerfile-mode . my-flycheck-dockerfile-setup)
+         (yaml-mode . my-flycheck-yaml-setup)
+         (markdown-mode . my-flycheck-markdown-setup))
+  :preface
+  (defun my-yocto-file-p (file)
+    "Return non-nil when FILE looks like a Yocto metadata file."
+    (string-match-p
+     (rx (or (seq ".bb" (optional "append") string-end)
+             (seq ".inc" string-end)
+             (seq "/conf/" (+ not-newline) ".conf" string-end)))
+     file))
+  (defun my-flycheck-oelint-adv-setup ()
+    "Use oelint-adv checker for Yocto recipe/config files."
+    (when (and buffer-file-name
+               (my-yocto-file-p buffer-file-name)
+               (executable-find "oelint-adv")
+               (flycheck-valid-checker-p 'yocto-oelint-adv))
+      (setq-local flycheck-checker 'yocto-oelint-adv)
+      (flycheck-mode 1)))
+  (defun my-flycheck-python-setup ()
+    "Use ruff in python-mode when available."
+    (when (executable-find "ruff")
+      (setq-local flycheck-checker 'python-ruff)))
+  (defun my-flycheck-shell-setup ()
+    "Use shellcheck in sh-mode when available."
+    (when (executable-find "shellcheck")
+      (setq-local flycheck-checker 'sh-shellcheck)))
+  (defun my-flycheck-dockerfile-setup ()
+    "Use hadolint in dockerfile-mode when available."
+    (when (executable-find "hadolint")
+      (setq-local flycheck-checker 'dockerfile-hadolint)))
+  (defun my-flycheck-yaml-setup ()
+    "Use actionlint for GitHub Actions YAML, else yamllint."
+    (if (and buffer-file-name
+             (string-match-p "\\.github/workflows/.*\\.ya?ml\\'" buffer-file-name)
+             (executable-find "actionlint"))
+        (setq-local flycheck-checker 'yaml-actionlint)
+      (when (executable-find "yamllint")
+        (setq-local flycheck-checker 'yaml-yamllint))))
+  (defun my-flycheck-markdown-setup ()
+    "Use markdownlint-cli2 in markdown-mode when available."
+    (when (executable-find "markdownlint-cli2")
+      (setq-local flycheck-checker 'markdown-markdownlint-cli2)))
+  :config
+  (when (and (executable-find "oelint-adv")
+             (not (flycheck-valid-checker-p 'yocto-oelint-adv)))
+    (flycheck-define-checker yocto-oelint-adv
+      "A Yocto/OpenEmbedded checker using oelint-adv."
+      :command ("oelint-adv" "--quiet" "--relpaths" source)
+      :error-patterns
+      ((error line-start
+              (file-name) ":" line ":" "error" ":"
+              (id (one-or-more (not (any ":")))) ":" (message) line-end)
+       (warning line-start
+                (file-name) ":" line ":" "warning" ":"
+                (id (one-or-more (not (any ":")))) ":" (message) line-end)
+       (info line-start
+             (file-name) ":" line ":" "info" ":"
+             (id (one-or-more (not (any ":")))) ":" (message) line-end))
+      :modes (fundamental-mode conf-mode sh-mode))
+    (add-to-list 'flycheck-checkers 'yocto-oelint-adv))
+
+  (setq flycheck-check-syntax-automatically '(save mode-enabled)
+        flycheck-shellcheck-follow-sources t))
 
 ;; GDB設定
 (setq gdb-many-windows t
@@ -217,6 +284,20 @@
 (use-package dockerfile-mode
   :mode ("\\Dockerfile\\'" . dockerfile-mode))
 
+;; Groovy (Jenkinsfile).
+(use-package groovy-mode
+  :mode (("Jenkinsfile\\'" . groovy-mode)
+         ("\\.groovy\\'" . groovy-mode))
+  :custom
+  (groovy-indent-offset 2))
+
+;; YAML (GitHub Actions).
+(use-package yaml-mode
+  :mode (("\\.ya?ml\\'" . yaml-mode)
+         ("\\.github/workflows/.*\\.ya?ml\\'" . yaml-mode))
+  :custom
+  (yaml-indent-offset 2))
+
 ;; =============================================================================
 ;; 各種便利機能.
 ;; =============================================================================
@@ -236,6 +317,11 @@
 (use-package saveplace
   :ensure nil ; built-in
   :hook (after-init . save-place-mode))
+
+;; .editorconfig を反映
+(use-package editorconfig
+  :config
+  (editorconfig-mode 1))
 
 ;; undohistではなくundo-treeを使う.
 (use-package undo-tree
@@ -281,15 +367,32 @@
   :init
   (marginalia-mode))
 
+;; project.el を中心にしたキーバインド.
+(use-package project
+  :ensure nil ; built-in
+  :bind (("C-x p p" . project-switch-project)
+         ("C-x p f" . project-find-file)
+         ("C-x p b" . consult-project-buffer)
+         ("C-x p k" . project-kill-buffers))
+  :custom
+  (project-list-file (expand-file-name "projects" user-emacs-directory)))
+
 (use-package consult
   :after vertico
+  :preface
+  (defun my-consult-file-search ()
+    "Use consult-fd when fd exists, otherwise fallback to consult-find."
+    (interactive)
+    (if (executable-find "fd")
+        (consult-fd)
+      (consult-find)))
   :bind (("C-x C-b" . consult-buffer)
          ("C-x b" . consult-buffer)
          ;; 検索・ナビゲーション
          ("M-s h" . consult-history)
          ("M-s r" . consult-ripgrep)
          ("M-s c" . consult-line)
-         ("C-x f" . consult-find)
+         ("C-x f" . my-consult-file-search)
          ("C-x r b" . consult-bookmark)
          ("M-g M-g" . consult-goto-line))
   :init
@@ -298,10 +401,11 @@
   :config
   ;; ripgrep設定
   (when (executable-find "rg")
-    (setq consult-ripgrep-args '("-n" "--no-heading" "--with-filename" "--line-number" "--color" "never")))
+    (setq consult-ripgrep-args
+          "rg --null --line-buffered --color=never --max-columns=1000 --path-separator / --smart-case --no-heading --with-filename --line-number"))
   ;; fd設定
   (when (executable-find "fd")
-    (setq consult-find-args '("--no-ignore" "--follow" "--color" "never"))))
+    (setq consult-fd-args "fd --hidden --follow --color=never --exclude .git")))
 
 (use-package embark
   :bind (("C-." . embark-act))
