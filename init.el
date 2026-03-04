@@ -392,6 +392,13 @@
          ("C-x p b" . consult-project-buffer)
          ("C-x p k" . project-kill-buffers))
   :custom
+  (project-switch-commands
+   '((project-find-file "Find file" ?f)
+     (consult-project-buffer "Switch to buffer" ?b)
+     (project-dired "Dired" ?d)
+     (project-eshell "Eshell" ?e)
+     (magit-project-status "Magit" ?g)
+     (project-kill-buffers "Kill buffers" ?k)))
   (project-list-file (expand-file-name "projects" user-emacs-directory)))
 
 (use-package consult
