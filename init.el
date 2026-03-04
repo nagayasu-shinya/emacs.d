@@ -313,6 +313,23 @@
   :ensure nil ; built-in
   :hook (after-init . savehist-mode))
 
+;; 最近開いたファイル履歴
+(use-package recentf
+  :ensure nil ; built-in
+  :hook (after-init . recentf-mode)
+  :custom
+  (recentf-max-saved-items 1000)
+  (recentf-max-menu-items 500)
+  (recentf-auto-cleanup 'never)
+  (recentf-save-file (expand-file-name "recentf" user-emacs-directory))
+  (recentf-exclude
+   '("/tmp/"
+     "/ssh:"
+     "/sudo:"
+     "/\.cache/"
+     "/elpa/"
+     "/eln-cache/")))
+
 ;; カーソル位置を復元
 (use-package saveplace
   :ensure nil ; built-in
@@ -388,6 +405,7 @@
       (consult-find)))
   :bind (("C-x C-b" . consult-buffer)
          ("C-x b" . consult-buffer)
+         ("C-c r" . consult-recent-file)
          ;; 検索・ナビゲーション
          ("M-s h" . consult-history)
          ("M-s r" . consult-ripgrep)

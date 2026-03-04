@@ -62,6 +62,9 @@ flycheck_*.el
 # savehist
 history
 
+# recentf
+recentf
+
 # treemacs
 treemacs-persist
 
