@@ -340,6 +340,12 @@
   :config
   (editorconfig-mode 1))
 
+;; キーバインド候補を表示
+(use-package which-key
+  :hook (after-init . which-key-mode)
+  :custom
+  (which-key-idle-delay 0.6))
+
 ;; undohistではなくundo-treeを使う.
 (use-package undo-tree
   :config
