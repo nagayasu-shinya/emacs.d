@@ -495,10 +495,16 @@
         #'magit-display-buffer-same-window-except-diff-v1)
   (setq magit-push-always-verify t)
   (setq magit-diff-refine-hunk t)
+  (setq magit-log-arguments
+    '("--graph" "--decorate" "--parents" "--abbrev-commit"))
   )
 
 (use-package forge
   :after magit)
+
+(use-package browse-at-remote
+  :after magit
+  :bind ("C-c g b" . browse-at-remote))
 
 ;; -----------------------------------------------------------------------------
 ;; 言語サポート.
