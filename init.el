@@ -253,6 +253,39 @@
   :config
   (setq c-default-style "linux"))
 
+;; LSP (Step2: Eglot for C/C++, Python)
+(use-package eglot
+  :ensure nil ; built-in
+  :hook ((c-mode . my-eglot-ensure-if-available)
+         (c++-mode . my-eglot-ensure-if-available)
+         (c-ts-mode . my-eglot-ensure-if-available)
+         (c++-ts-mode . my-eglot-ensure-if-available)
+         (python-mode . my-eglot-ensure-if-available)
+         (python-ts-mode . my-eglot-ensure-if-available))
+  :preface
+  (defun my-eglot-ensure-if-available ()
+    "Start Eglot only when an LSP server for current major mode exists."
+    (pcase major-mode
+      ((or 'c-mode 'c++-mode 'c-ts-mode 'c++-ts-mode)
+       (when (executable-find "clangd")
+         (eglot-ensure)))
+      ((or 'python-mode 'python-ts-mode)
+       (when (or (executable-find "basedpyright-langserver")
+                 (executable-find "pyright-langserver")
+                 (executable-find "pylsp"))
+         (eglot-ensure)))))
+  :config
+  (when (executable-find "basedpyright-langserver")
+    (add-to-list 'eglot-server-programs
+                 '((python-mode python-ts-mode) . ("basedpyright-langserver" "--stdio"))))
+  (when (and (not (executable-find "basedpyright-langserver"))
+             (executable-find "pyright-langserver"))
+    (add-to-list 'eglot-server-programs
+                 '((python-mode python-ts-mode) . ("pyright-langserver" "--stdio"))))
+  ;; Flycheck を使うため Eglot の Flymake 連携は無効化.
+  (add-to-list 'eglot-stay-out-of 'flymake)
+  (setq eglot-autoshutdown t))
+
 ;; Markdown.
 (use-package markdown-mode
   :mode (("README\\.md\\'" . gfm-mode)
@@ -384,6 +417,16 @@
                                         (buffer (orderless substring))
                                         (variable (orderless flex))
                                         (command (orderless flex)))))
+
+;; バッファ内補完UI (Corfu)
+(use-package corfu
+  :init
+  (global-corfu-mode)
+  :custom
+  (corfu-auto t)
+  (corfu-auto-delay 0.2)
+  (corfu-auto-prefix 2)
+  (corfu-cycle t))
 
 (use-package marginalia
   :after vertico
