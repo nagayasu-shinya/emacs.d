@@ -192,7 +192,7 @@
 
 ;; Bizin Gothic Nerd fonts.
 (when (member "Bizin Gothic Discord NF" (font-family-list))
-  (set-face-attribute 'default t :family "Bizin Gothic Discord NF"))
+  (set-face-attribute 'default nil :family "Bizin Gothic Discord NF"))
 
 ;; 透過度の設定.
 (when (display-graphic-p)
